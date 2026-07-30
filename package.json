@@ -1,7 +1,25 @@
 {
   "name": "mata",
   "version": "0.1.0",
+  "description": "把 Instagram／Facebook 公開貼文中的圖片、文案與地址整理到地圖的開源網站原型",
   "private": true,
+  "license": "MIT",
+  "author": "waydefu",
+  "homepage": "https://waydefu.github.io/mata/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waydefu/mata.git"
+  },
+  "bugs": {
+    "url": "https://github.com/waydefu/mata/issues"
+  },
+  "keywords": [
+    "instagram",
+    "facebook",
+    "openstreetmap",
+    "geocoding",
+    "nextjs"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
@@ -11,7 +29,7 @@
     "lint": "eslint . --ignore-pattern .next --ignore-pattern out"
   },
   "dependencies": {
-    "next": "16.2.6",
+    "next": "16.2.12",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
@@ -21,7 +39,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.2.12",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3"
   },

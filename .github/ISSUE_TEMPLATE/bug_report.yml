@@ -1,0 +1,45 @@
+name: Bug report
+description: 回報可以重現的錯誤或公開貼文解析問題
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        謝謝你協助改進 MATA。請勿貼上私人貼文、Token、Cookie 或敏感資料。
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題描述
+      description: 請說明預期結果與實際結果。
+    validations:
+      required: true
+  - type: input
+    id: public-url
+    attributes:
+      label: 可公開測試的貼文網址
+      description: 選填；網址必須是任何人都能查看的公開內容。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 開啟…
+        2. 貼上…
+        3. 點擊…
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 瀏覽器與裝置
+      placeholder: Chrome 版本、Windows／iOS／Android
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 資料確認
+      options:
+        - label: 我確認沒有提交私人貼文、憑證或敏感資料
+          required: true
+

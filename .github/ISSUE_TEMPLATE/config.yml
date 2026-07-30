@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/waydefu/mata/security/advisories/new
+    about: 請私下回報安全問題，不要建立公開 Issue

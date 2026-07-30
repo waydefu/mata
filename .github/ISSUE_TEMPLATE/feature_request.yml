@@ -1,0 +1,32 @@
+name: Feature request
+description: 建議新的功能或改善方向
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用情境
+      description: 你想解決什麼問題？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建議方案
+      description: 描述你希望 MATA 如何運作。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案
+      description: 是否考慮過其他做法？
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 專案方向
+      options:
+        - label: 這項建議不需要 OCR
+
