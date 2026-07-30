@@ -619,7 +619,7 @@ footer {
   .mobile-hero-title {
     display: block;
     margin: 18px 0 16px;
-    font-size: clamp(38px, 11.5vw, 54px);
+    font-size: clamp(32px, 9.2vw, 42px);
   }
   .hero-copy { font-size: 14px; }
   .desktop-break { display: none; }

@@ -117,7 +117,7 @@ export default function Home() {
                 setUrl(event.target.value);
                 if (state === "error") setState("idle");
               }}
-              placeholder="貼上 Instagram 或 Facebook 網址"
+              placeholder="貼上 FB 或 IG 貼文網址"
               autoComplete="url"
               inputMode="url"
             />
