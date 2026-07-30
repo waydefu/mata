@@ -177,7 +177,7 @@ export default function Home() {
           <div className="loader" />
           <div>
             <strong>正在整理這篇貼文</strong>
-            <span>讀取圖片、辨識文案與地點線索⋯</span>
+            <span>讀取貼文資料、比對圖片裡的地點線索⋯</span>
           </div>
         </section>
       )}
@@ -260,7 +260,7 @@ export default function Home() {
               <dl>
                 <div>
                   <dt>辨識來源</dt>
-                  <dd>文案、圖片文字、地標比對</dd>
+                  <dd>貼文位置、圖片特徵、視覺地標比對</dd>
                 </div>
                 <div>
                   <dt>座標</dt>
@@ -283,7 +283,7 @@ export default function Home() {
           </article>
 
           <p className="prototype-note">
-            目前為介面展示版；正式串接解析服務後，圖片、文案與座標會依輸入網址更新。
+            目前為介面展示版；正式串接 Meta API 與圖片地點辨識服務後，內容與座標會依輸入網址更新。
           </p>
         </section>
       )}
