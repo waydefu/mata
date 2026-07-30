@@ -78,60 +78,72 @@ export default function Home() {
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          SAVE A PLACE, NOT JUST A POST
-        </div>
-        <h1 id="hero-title">
-          把收藏的地方，
-          <br />
-          放進你的地圖裡。
-        </h1>
-        <p className="hero-copy">
-          貼上 Facebook 或 Instagram 貼文網址，
-          <br className="desktop-break" />
-          我們會整理圖片、文案，並找出照片裡的地點。
-        </p>
-
-        <form className="url-form" onSubmit={handleSubmit}>
-          <label className="sr-only" htmlFor="social-url">
-            Facebook 或 Instagram 貼文網址
-          </label>
-          <span className="link-icon" aria-hidden="true">
-            ↗
-          </span>
-          <input
-            id="social-url"
-            type="url"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              if (state === "error") setState("idle");
-            }}
-            placeholder="貼上 Instagram 或 Facebook 網址"
-            autoComplete="url"
-            inputMode="url"
+        <div className="hero-visual">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="./og.png"
+            alt="MATA，把收藏的地方放進你的地圖裡；畫面包含城市地圖、定位標記與咖啡店照片。"
           />
-          <button type="submit" disabled={state === "loading"}>
-            {state === "loading" ? "分析中" : "開始分析"}
-            <span aria-hidden="true">{state === "loading" ? "···" : "→"}</span>
-          </button>
-        </form>
-
-        <div className="support-row">
-          <span>支援</span>
-          <strong>Instagram Reels</strong>
-          <i />
-          <strong>Instagram Posts</strong>
-          <i />
-          <strong>Facebook Posts</strong>
         </div>
 
-        {state === "error" && (
-          <p className="form-error" role="alert">
-            請貼上有效的 Instagram 或 Facebook 貼文網址。
+        <div className="hero-panel">
+          <div className="eyebrow">
+            <span className="eyebrow-line" />
+            SAVE A PLACE, NOT JUST A POST
+          </div>
+          <h1 id="hero-title" className="mobile-hero-title">
+            把收藏的地方，
+            <br />
+            放進你的地圖裡。
+          </h1>
+          <p className="hero-copy">
+            貼上 Facebook 或 Instagram 貼文網址，
+            <br className="desktop-break" />
+            我們會整理圖片、文案，並找出照片裡的地點。
           </p>
-        )}
+
+          <form className="url-form" onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor="social-url">
+              Facebook 或 Instagram 貼文網址
+            </label>
+            <span className="link-icon" aria-hidden="true">
+              ↗
+            </span>
+            <input
+              id="social-url"
+              type="url"
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                if (state === "error") setState("idle");
+              }}
+              placeholder="貼上 Instagram 或 Facebook 網址"
+              autoComplete="url"
+              inputMode="url"
+            />
+            <button type="submit" disabled={state === "loading"}>
+              {state === "loading" ? "分析中" : "開始分析"}
+              <span aria-hidden="true">
+                {state === "loading" ? "···" : "→"}
+              </span>
+            </button>
+          </form>
+
+          <div className="support-row">
+            <span>支援</span>
+            <strong>Instagram Reels</strong>
+            <i />
+            <strong>Instagram Posts</strong>
+            <i />
+            <strong>Facebook Posts</strong>
+          </div>
+
+          {state === "error" && (
+            <p className="form-error" role="alert">
+              請貼上有效的 Instagram 或 Facebook 貼文網址。
+            </p>
+          )}
+        </div>
       </section>
 
       {state === "idle" && (
