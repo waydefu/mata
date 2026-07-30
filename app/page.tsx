@@ -1,19 +1,16 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type AnalyzeState = "idle" | "loading" | "success" | "error";
 
-const DEMO_POST = {
-  image:
-    "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1400&q=85",
-  account: "@taipei.coffee.day",
-  caption:
-    "藏在華山旁的咖啡店，老宅裡有舒服的自然光。今天點了手沖咖啡和布丁，適合一個人安靜待一下午。☕️\n\n#台北咖啡 #華山 #中正區",
-  place: "Simple Kaffa 興波咖啡旗艦店",
-  address: "台北市中正區忠孝東路二段 27 號",
-  lat: 25.04391,
-  lng: 121.52851,
+type EmbedResult = {
+  html: string;
+  platform: "Instagram" | "Facebook";
+  providerName: string;
+  sourceUrl: string;
+  type: string;
+  width?: number;
 };
 
 function getPlatform(url: string) {
@@ -38,28 +35,142 @@ function isSupportedUrl(value: string) {
   }
 }
 
+function getEmbedEndpoint(value: string) {
+  const url = new URL(value);
+  const host = url.hostname.replace(/^www\./, "");
+
+  if (host === "instagram.com") {
+    if (!/^\/(p|reel|tv)\//.test(url.pathname)) {
+      throw new Error("請貼上 Instagram 貼文或 Reel 網址。");
+    }
+    return "https://graph.facebook.com/v25.0/instagram_oembed";
+  }
+
+  if (host === "fb.watch") {
+    return "https://graph.facebook.com/v25.0/oembed_video";
+  }
+
+  if (host === "facebook.com" || host === "m.facebook.com") {
+    if (/^\/(reel|videos|watch)\//.test(url.pathname)) {
+      return "https://graph.facebook.com/v25.0/oembed_video";
+    }
+    return "https://graph.facebook.com/v25.0/oembed_post";
+  }
+
+  throw new Error("目前只支援 Instagram 與 Facebook 公開貼文。");
+}
+
 export default function Home() {
   const [url, setUrl] = useState("");
   const [state, setState] = useState<AnalyzeState>("idle");
+  const [result, setResult] = useState<EmbedResult | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const platform = useMemo(() => getPlatform(url), [url]);
-  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${
-    DEMO_POST.lng - 0.007
-  }%2C${DEMO_POST.lat - 0.004}%2C${DEMO_POST.lng + 0.007}%2C${
-    DEMO_POST.lat + 0.004
-  }&layer=mapnik&marker=${DEMO_POST.lat}%2C${DEMO_POST.lng}`;
-  const openMapUrl = `https://www.openstreetmap.org/?mlat=${DEMO_POST.lat}&mlon=${DEMO_POST.lng}#map=17/${DEMO_POST.lat}/${DEMO_POST.lng}`;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!result) return;
+
+    if (result.platform === "Instagram") {
+      const processEmbed = () => {
+        const instagramWindow = window as typeof window & {
+          instgrm?: { Embeds?: { process: () => void } };
+        };
+        instagramWindow.instgrm?.Embeds?.process();
+      };
+
+      const existingScript = document.getElementById("instagram-embed-script");
+      if (existingScript) {
+        processEmbed();
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.id = "instagram-embed-script";
+      script.async = true;
+      script.src = "https://www.instagram.com/embed.js";
+      script.addEventListener("load", processEmbed, { once: true });
+      document.body.appendChild(script);
+      return;
+    }
+
+    const parseFacebookEmbed = () => {
+      const facebookWindow = window as typeof window & {
+        FB?: { XFBML?: { parse: () => void } };
+      };
+      facebookWindow.FB?.XFBML?.parse();
+    };
+
+    const existingScript = document.getElementById("facebook-embed-script");
+    if (existingScript) {
+      parseFacebookEmbed();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.id = "facebook-embed-script";
+    script.async = true;
+    script.defer = true;
+    script.crossOrigin = "anonymous";
+    script.src =
+      "https://connect.facebook.net/zh_TW/sdk.js#xfbml=1&version=v25.0";
+    script.addEventListener("load", parseFacebookEmbed, { once: true });
+    document.body.appendChild(script);
+  }, [result]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!isSupportedUrl(url.trim())) {
+    const normalizedUrl = url.trim();
+    if (!isSupportedUrl(normalizedUrl)) {
+      setErrorMessage("請貼上有效的 Instagram 或 Facebook 貼文網址。");
       setState("error");
       return;
     }
 
     setState("loading");
-    window.setTimeout(() => setState("success"), 1100);
+    setResult(null);
+    setErrorMessage("");
+
+    try {
+      const endpoint = getEmbedEndpoint(normalizedUrl);
+      const requestUrl = new URL(endpoint);
+      requestUrl.searchParams.set("url", normalizedUrl);
+      requestUrl.searchParams.set("omitscript", "true");
+
+      const response = await fetch(requestUrl);
+      const data = (await response.json()) as {
+        error?: { message?: string };
+        html?: string;
+        provider_name?: string;
+        type?: string;
+        width?: number;
+      };
+
+      if (!response.ok || !data.html) {
+        throw new Error(
+          data.error?.message ??
+            "無法讀取這篇貼文，可能不是公開內容或作者已關閉嵌入。",
+        );
+      }
+
+      setResult({
+        html: data.html,
+        platform: platform || "Instagram",
+        providerName: data.provider_name ?? platform,
+        sourceUrl: normalizedUrl,
+        type: data.type ?? "rich",
+        width: data.width,
+      });
+      setState("success");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "讀取貼文時發生錯誤，請稍後再試。",
+      );
+      setState("error");
+    }
   }
 
   return (
@@ -73,7 +184,7 @@ export default function Home() {
         </a>
         <div className="prototype-pill">
           <span />
-          UI Prototype
+          Public Beta
         </div>
       </header>
 
@@ -99,7 +210,7 @@ export default function Home() {
           <p className="hero-copy">
             貼上 Facebook 或 Instagram 貼文網址，
             <br className="desktop-break" />
-            我們會整理圖片、文案，並找出照片裡的地點。
+            我們會載入公開內容，並準備圖片地點辨識。
           </p>
 
           <form className="url-form" onSubmit={handleSubmit}>
@@ -115,7 +226,10 @@ export default function Home() {
               value={url}
               onChange={(event) => {
                 setUrl(event.target.value);
-                if (state === "error") setState("idle");
+                if (state === "error") {
+                  setState("idle");
+                  setErrorMessage("");
+                }
               }}
               placeholder="貼上 FB 或 IG 貼文網址"
               autoComplete="url"
@@ -140,7 +254,7 @@ export default function Home() {
 
           {state === "error" && (
             <p className="form-error" role="alert">
-              請貼上有效的 Instagram 或 Facebook 貼文網址。
+              {errorMessage}
             </p>
           )}
         </div>
@@ -182,108 +296,88 @@ export default function Home() {
         </section>
       )}
 
-      {state === "success" && (
+      {state === "success" && result && (
         <section className="results" aria-live="polite">
           <div className="result-heading">
             <div>
-              <span className="section-index">01 — 貼文內容</span>
-              <h2>已找到這篇收藏</h2>
+              <span className="section-index">01 — 公開貼文</span>
+              <h2>已讀取公開內容</h2>
             </div>
-            <span className="demo-label">展示模式・範例資料</span>
+            <span className="demo-label">META OEMBED・即時資料</span>
           </div>
 
-          <article className="post-card">
-            <div className="post-image-wrap">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={DEMO_POST.image}
-                alt="陽光灑進木質調咖啡店的室內空間"
+          <article className="public-post-card">
+            <div className="embed-column">
+              <div
+                className="meta-embed"
+                // Meta oEmbed only returns markup from allow-listed Meta endpoints.
+                dangerouslySetInnerHTML={{ __html: result.html }}
               />
-              <span className="platform-tag">
-                <span aria-hidden="true">◎</span>
-                {platform}
-              </span>
             </div>
 
-            <div className="post-content">
-              <div className="post-meta">
-                <div className="avatar">M</div>
-                <div>
-                  <strong>{DEMO_POST.account}</strong>
-                  <span>原始貼文</span>
-                </div>
-                <a href={url} target="_blank" rel="noreferrer">
-                  查看原文 ↗
-                </a>
-              </div>
-
-              <div className="caption-block">
-                <span className="caption-label">貼文文案</span>
-                <p>{DEMO_POST.caption}</p>
-              </div>
-
-              <div className="signal-row">
-                <span>辨識線索</span>
-                <strong># 台北咖啡</strong>
-                <strong># 華山</strong>
-                <strong># 中正區</strong>
-              </div>
-            </div>
-          </article>
-
-          <div className="result-heading location-heading">
-            <div>
-              <span className="section-index">02 — 偵測地點</span>
-              <h2>照片裡的地方在這裡</h2>
-            </div>
-            <div className="confidence">
-              <span />
-              92% 相符
-            </div>
-          </div>
-
-          <article className="location-card">
-            <div className="map-wrap">
-              <iframe
-                title={`${DEMO_POST.place} 的 OpenStreetMap 地圖`}
-                src={mapUrl}
-                loading="lazy"
-              />
-              <div className="map-provider">© OpenStreetMap</div>
-            </div>
-
-            <div className="place-info">
-              <span className="place-kicker">DETECTED PLACE</span>
-              <h3>{DEMO_POST.place}</h3>
-              <p>{DEMO_POST.address}</p>
+            <div className="embed-info">
+              <span className="place-kicker">PUBLIC CONTENT</span>
+              <h3>{result.platform} 公開貼文</h3>
+              <p>
+                內容由 Meta 官方 oEmbed 即時載入，圖片、影片與文案會依原始貼文顯示。
+              </p>
 
               <dl>
                 <div>
-                  <dt>辨識來源</dt>
-                  <dd>貼文位置、圖片特徵、視覺地標比對</dd>
+                  <dt>內容來源</dt>
+                  <dd>{result.providerName}</dd>
                 </div>
                 <div>
-                  <dt>座標</dt>
-                  <dd>
-                    {DEMO_POST.lat}, {DEMO_POST.lng}
-                  </dd>
+                  <dt>內容類型</dt>
+                  <dd>{result.type === "video" ? "影片／Reel" : "公開貼文"}</dd>
+                </div>
+                <div>
+                  <dt>讀取方式</dt>
+                  <dd>Meta oEmbed v25.0</dd>
                 </div>
               </dl>
 
               <a
                 className="map-button"
-                href={openMapUrl}
+                href={result.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
               >
-                在 OpenStreetMap 開啟
+                查看原始貼文
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
           </article>
 
+          <div className="result-heading location-heading">
+            <div>
+              <span className="section-index">02 — 地點狀態</span>
+              <h2>等待圖片地點辨識</h2>
+            </div>
+            <div className="pending-label">尚未取得座標</div>
+          </div>
+
+          <article className="location-pending">
+            <div className="pending-map" aria-hidden="true">
+              <span className="pending-pin">
+                <i />
+              </span>
+              <span className="map-line map-line-one" />
+              <span className="map-line map-line-two" />
+              <span className="map-line map-line-three" />
+            </div>
+
+            <div className="pending-copy">
+              <span className="place-kicker">LOCATION PENDING</span>
+              <h3>Meta 沒有提供這篇貼文的結構化位置</h3>
+              <p>
+                公開 oEmbed 可以顯示貼文，但不會可靠回傳 GPS 或地點。下一階段接上圖片地點辨識後，才會把結果標示在 OpenStreetMap。
+              </p>
+            </div>
+          </article>
+
           <p className="prototype-note">
-            目前為介面展示版；正式串接 Meta API 與圖片地點辨識服務後，內容與座標會依輸入網址更新。
+            僅支援公開且允許嵌入的貼文；私人帳號、已刪除內容或關閉嵌入的貼文無法讀取。
           </p>
         </section>
       )}
