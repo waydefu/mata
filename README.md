@@ -26,3 +26,11 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## GitHub Pages
+
+網站由 GitHub Actions 自動部署到：
+
+https://waydefu.github.io/mata/
+
+推送到 `main` 分支後，工作流程會自動建置並更新 GitHub Pages。
